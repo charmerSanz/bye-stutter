@@ -1,0 +1,24 @@
+name: Performance report
+description: Share a reproducible improvement or regression.
+body:
+  - type: textarea
+    id: setup
+    attributes:
+      label: Test setup
+      description: Versions, hardware, driver, mods, resource packs, resolution, graphics settings and JVM heap.
+    validations:
+      required: true
+  - type: textarea
+    id: procedure
+    attributes:
+      label: Reproduction procedure
+      description: World/seed, route, warm-up, run length, repeat count and background workload. Use a disposable copy of the world.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Results with and without Bye Stutter
+      description: Include frame-time percentiles or a frame-time trace, average FPS, memory measurements and observed variation. Keep settings identical.
+    validations:
+      required: true

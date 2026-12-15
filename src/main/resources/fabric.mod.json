@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "igpu_smooth",
+  "version": "${version}",
+  "name": "Bye Stutter",
+  "description": "By CpsTaper. Native-buffer memory fixes and block-rendering allocation optimizations for integrated and dedicated GPUs. No settings or visual-quality changes.",
+  "authors": ["CpsTaper"],
+  "icon": "assets/igpu_smooth/icon.png",
+  "accessWidener": "bye-stutter.accesswidener",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.igpusmooth.IgpuSmoothClient"] },
+  "mixins": ["igpu_smooth.client.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}

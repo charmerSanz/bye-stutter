@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a crash, regression or compatibility problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove account tokens, server addresses and personal paths from logs before sharing them. Do not upload entire launcher folders.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Minecraft, Fabric Loader, Java and Bye Stutter versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include what happened and what you expected. Can you reproduce it without Bye Stutter?
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, CPU, GPU and driver, RAM, heap allocation, other mods and resource packs.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log or crash excerpt
+      description: Include the first exception and its causes, with sensitive values removed.
+      render: text

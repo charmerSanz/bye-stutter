@@ -1,0 +1,121 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+loom.splitEnvironmentSourceSets()
+
+sourceSets {
+    smoke {
+        compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output + sourceSets.main.output
+        runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output + sourceSets.main.output
+    }
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/bye-stutter.accesswidener')
+    decompilers {
+        vineflower {
+            memory = 1024
+            maxThreads = 2
+        }
+    }
+    mods {
+        'igpu_smooth' {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+        'igpu_smooth_smoke' { sourceSet sourceSets.smoke }
+    }
+    runs {
+        client {
+            runDir 'run-dev'
+            vmArg '-Xmx1024m'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar { from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } } }
+
+test { useJUnitPlatform() }
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('verifyRelease') {
+    group = 'verification'
+    description = 'Checks player metadata, required resources and test-code exclusion.'
+    dependsOn tasks.remapJar
+    inputs.file(tasks.remapJar.archiveFile)
+    doLast {
+        new java.util.zip.ZipFile(tasks.remapJar.archiveFile.get().asFile).withCloseable { archive ->
+            def metadata = new groovy.json.JsonSlurper().parse(archive.getInputStream(archive.getEntry('fabric.mod.json')))
+            if (metadata.id != 'igpu_smooth' || metadata.name != 'Bye Stutter' ||
+                    metadata.version != project.version.toString() || metadata.authors != ['CpsTaper'] ||
+                    metadata.environment != 'client') {
+                throw new GradleException('Unexpected player metadata')
+            }
+            [metadata.icon, metadata.accessWidener, 'igpu_smooth.client.mixins.json',
+             'dev/igpusmooth/mixin/ModelBlockRendererMixin.class'].each { path ->
+                if (archive.getEntry(path) == null) throw new GradleException("Missing resource: ${path}")
+            }
+            def header = archive.getInputStream(archive.getEntry(metadata.accessWidener)).getText('UTF-8').readLines().first()
+            if (header.trim().split(/\s+/).toList() != ['accessWidener', 'v2', 'intermediary']) {
+                throw new GradleException('Access widener was not remapped')
+            }
+            archive.entries().each { entry ->
+                if (entry.name.startsWith('dev/igpusmooth/smoke/') || entry.name.startsWith('org/junit/') ||
+                        entry.name.startsWith('net/minecraft/') || entry.name.endsWith('.log')) {
+                    throw new GradleException("Unexpected release entry: ${entry.name}")
+                }
+            }
+        }
+    }
+}
+check.dependsOn tasks.named('verifyRelease')
+
+tasks.register('smokeJar', Jar) {
+    dependsOn smokeClasses
+    archiveClassifier = 'smoke-dev'
+    from sourceSets.smoke.output
+}
+tasks.register('remapSmokeJar', net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn smokeJar
+    inputFile = smokeJar.archiveFile
+    archiveClassifier = 'smoke-test-only'
+}
+tasks.register('runProductionClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from tasks.remapJar
+    runDir = layout.projectDirectory.dir('test-instance')
+    jvmArgs.addAll '-Xms256m', '-Xmx1024m'
+}
+tasks.register('runProductionSmoke', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from tasks.remapJar, tasks.remapSmokeJar
+    runDir = layout.projectDirectory.dir('test-instance')
+    jvmArgs.addAll '-Xms256m', '-Xmx1024m'
+}

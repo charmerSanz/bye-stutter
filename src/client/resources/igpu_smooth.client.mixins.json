@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.igpusmooth.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ByteBufferBuilderMixin", "SectionBufferBuilderPoolMixin", "ModelBlockRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
